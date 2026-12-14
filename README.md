@@ -1,12 +1,14 @@
-# Menjinakkan Data Akademik yang Tidak Sempurna: Membangun Modern Data Warehouse Berbasis BigQuery, Python, dan dbt untuk Analisis OBE
+# Data Warehouse OBE Berbasis BigQuery, Python, dan dbt
 
 ![Stack](https://img.shields.io/badge/Cloud_DW-Google_BigQuery-4285F4?logo=googlecloud&logoColor=white)
 ![Transform](https://img.shields.io/badge/Transform-dbt-FF694B?logo=dbt&logoColor=white)
 ![Ingest](https://img.shields.io/badge/Extract_%26_Load-Python_Pandas-3776AB?logo=python&logoColor=white)
 
-Data mentah di dunia nyata jarang hadir dalam kondisi rapi dan siap olah. Pengalaman merancang Data Warehouse untuk pemantauan Outcome-Based Education (OBE) pada Program Studi S1 Sains Data Universitas Telkom membuktikan kondisi tersebut secara langsung. File sumber berformat Excel yang diekspor dari sistem akademik menyimpan berbagai kejanggalan struktural. Pada file Data Pengambilan Mata Kuliah, kolom `STUDENTID` dan `FULLNAME` ditemukan dalam posisi tertukar. Pada lembar kerja mahasiswa tahun 2024 dan data Tugas Akhir Genap 2025/2026, nama kolom `"NIM "` mengandung spasi tersembunyi di bagian akhir. Format tanggal kelulusan pun tercampur antara teks `dd-mm-yyyy` dan tipe tanggal bawaan Excel.
+Setiap semester, aktivitas akademik di perguruan tinggi menghasilkan catatan data dari berbagai proses, mulai dari registrasi kuliah, penilaian mata kuliah, hingga penyelesaian tugas akhir. Catatan tersebut menjadi dasar bagi perguruan tinggi untuk memantau capaian pembelajaran dan perkembangan studi mahasiswa secara berkala. Data hasil ekspor dari sistem operasional kampus umumnya tersimpan dengan format dan struktur yang berbeda antarfile.
 
-Kebutuhan analisis Ketua Program Studi (Kaprodi) tetap menuntut akurasi tinggi di tengah kondisi data sumber yang beragam. Kaprodi memerlukan pemantauan terhadap lima indikator kinerja utama (KPI), meliputi tingkat ketercapaian Program Learning Outcome (PLO), tingkat kelulusan tepat waktu maksimal delapan semester, distribusi status akademik mahasiswa, rata-rata waktu penyelesaian studi, serta rata-rata lama pengerjaan Tugas Akhir. Seluruh pertanyaan bisnis tersebut membutuhkan fondasi penyimpanan analitis yang terintegrasi melalui arsitektur Data Warehouse modern.
+Perbedaan struktur tersebut terlihat pada 12 file Excel sumber dalam proyek Data Warehouse pemantauan Outcome-Based Education (OBE) Program Studi S1 Sains Data Universitas Telkom. Pada file Data Pengambilan Mata Kuliah, posisi kolom `STUDENTID` dan `FULLNAME` tertukar. Pada lembar kerja mahasiswa tahun 2024 dan data Tugas Akhir Genap 2025/2026, nama kolom `"NIM "` masih memiliki spasi di bagian akhir. Format tanggal kelulusan juga tercampur antara teks `dd-mm-yyyy` dan format tanggal bawaan Excel.
+
+Data dari 12 file tersebut menjadi bahan utama bagi Ketua Program Studi (Kaprodi) untuk memantau lima indikator kinerja utama (KPI). Kelima KPI itu meliputi tingkat ketercapaian Program Learning Outcome (PLO), kelulusan tepat waktu maksimal delapan semester, distribusi status akademik mahasiswa, rata-rata masa studi, dan rata-rata lama pengerjaan Tugas Akhir. Seluruh data sumber digabungkan dan diseragamkan ke dalam satu Data Warehouse agar hasil perhitungannya konsisten.
 
 ---
 
@@ -22,19 +24,19 @@ Kebutuhan analisis Ketua Program Studi (Kaprodi) tetap menuntut akurasi tinggi d
 
 ## 1. Cloud Data Warehouse dan Pergeseran dari ETL ke ELT
 
-Sistem operasional akademik dirancang untuk mencatat transaksi harian seperti pengisian nilai dan registrasi mata kuliah. Penggabungan data langsung dari sistem operasional atau file ekspor Excel sangat membebani proses analisis lintas angkatan. Data Warehouse hadir sebagai tempat penyimpanan terpusat yang mengintegrasikan berbagai sumber menjadi satu sumber kebenaran (*Single Source of Truth*).
+Sistem informasi di lingkungan kampus umumnya dibangun untuk menangani transaksi harian, seperti pencatatan nilai dan registrasi mata kuliah. Struktur data operasional semacam itu kurang efisien untuk analisis lintas angkatan, terlebih saat harus menggabungkan banyak file Excel secara manual. Data Warehouse mengatasi keterbatasan tersebut dengan menyatukan seluruh sumber data ke dalam satu penyimpanan terpusat (*Single Source of Truth*).
 
-Pendekatan tradisional menggunakan pola Extract, Transform, Load (ETL) yang membersihkan seluruh data di server terpisah sebelum masuk ke gudang data. Perkembangan komputasi awan (*cloud*) menggeser pendekatan tersebut menjadi Extract, Load, Transform (ELT). Pada pola ELT, data mentah dimuat terlebih dahulu ke dalam Cloud Data Warehouse seperti Google BigQuery, lalu proses transformasi dijalankan langsung di dalam mesin komputasi BigQuery yang berskala besar dan bersifat *serverless*.
+Sebelumnya, integrasi data banyak memakai pola Extract, Transform, Load (ETL). Di pola ETL, data dibersihkan di server terpisah sebelum masuk ke Data Warehouse. Perkembangan layanan *cloud* menggeser pola tersebut ke Extract, Load, Transform (ELT). Data mentah langsung dimuat ke Cloud Data Warehouse seperti Google BigQuery, lalu transformasinya dijalankan langsung di dalam BigQuery secara *serverless*.
 
 | Aspek Pembanding | ETL Tradisional (On-Premise) | ELT Modern (Cloud Data Warehouse) |
 |---|---|---|
 | Lokasi Transformasi | Server atau skrip eksternal sebelum data masuk | Langsung di dalam Cloud Data Warehouse (BigQuery) |
-| Skalabilitas Komputasi | Terbatas pada kapasitas CPU dan RAM server lokal | Elastis mengikuti beban kueri secara *serverless* |
-| Kecepatan Muat Awal | Lebih lambat karena menunggu proses pembersihan selesai | Cepat karena data mentah langsung masuk ke area *staging* |
-| Keterlacakan Data | Sulit mengaudit data mentah jika skrip transformasi berubah | Data mentah tersimpan aman di *staging* untuk diproses ulang |
-| Kapan Digunakan | Data sensitif wajib disamarkan sebelum keluar jaringan lokal | Volume data terus tumbuh dan logika bisnis sering berkembang |
+| Skalabilitas Komputasi | Terbatas pada kapasitas CPU dan RAM server lokal | Otomatis mengikuti beban kueri (*serverless*) |
+| Kecepatan Muat Awal | Lebih lambat karena menunggu proses pembersihan selesai | Lebih cepat karena data mentah langsung masuk ke *staging* |
+| Keterlacakan Data | Sulit mengaudit data mentah jika skrip transformasi berubah | Data mentah tetap tersimpan di *staging* untuk diproses ulang |
+| Kapan Digunakan | Data sensitif harus disamarkan sebelum keluar dari jaringan lokal | Volume data terus bertambah dan aturan bisnis sering berubah |
 
-Implementasi proyek Data Warehouse OBE mengadopsi arsitektur hibrida yang praktis menggunakan **Python, Google BigQuery, dan dbt (data build tool)**. Skrip Python bertugas melakukan ekstraksi dan perbaikan struktural awal pada 12 file Excel sumber, seperti menghapus spasi pada nama kolom `"NIM "`, menukar kembali posisi kolom `STUDENTID` dan `FULLNAME`, serta memisahkan header kolom nilai PLO yang melebar (`(2020)PLO-1` dan `(2024)PLO-1`). Data hasil ekstraksi tersebut langsung dimuat ke dalam lapisan *staging* di Google BigQuery.
+Arsitektur Data Warehouse OBE ini memadukan **Python, Google BigQuery, dan dbt (data build tool)**. Python mengekstrak 12 file Excel sekaligus membereskan struktur dasarnya, seperti menghapus spasi pada kolom `"NIM "`, menukar kembali `STUDENTID` dan `FULLNAME`, serta memisahkan kolom nilai PLO yang melebar (`(2020)PLO-1` dan `(2024)PLO-1`). Hasil ekstraksi langsung dimuat ke dataset *staging* di Google BigQuery.
 
 ```mermaid
 flowchart LR
@@ -44,9 +46,9 @@ flowchart LR
     D --> E[Dashboard Business Intelligence]
 ```
 
-Transformasi inti dijalankan seluruhnya di dalam BigQuery menggunakan **dbt**. Pemilihan dbt memungkinkan seluruh logika bisnis ditulis dalam bentuk kode SQL yang modular, terdokumentasi, dan teruji otomatis. Penggunaan BigQuery memisahkan biaya penyimpanan dan biaya komputasi secara independen, sehingga penambahan riwayat akademik lintas angkatan tidak menurunkan kecepatan pemrosesan kueri analitis.
+Transformasi inti dijalankan seluruhnya di BigQuery menggunakan **dbt**. Aturan bisnis ditulis dalam file SQL yang terstruktur, terdokumentasi, dan bisa diuji otomatis. BigQuery juga memisahkan biaya penyimpanan dan komputasi, jadi penambahan riwayat data mahasiswa lintas angkatan tidak memperlambat jalannya kueri.
 
-Berikut contoh logika Python pada tahap ekstraksi dan pemuatan (*Extract-Load*) untuk memperbaiki struktur kolom PLO yang berbentuk tabel lebar (*wide format*) menjadi format panjang (*long format*) sebelum dimuat ke tabel *staging* BigQuery (kode lengkap tersedia pada [scripts/extract_load_helper.py](scripts/extract_load_helper.py)):
+Berikut contoh skrip Python pada tahap *Extract-Load* untuk mengubah kolom PLO dari format lebar (*wide format*) menjadi format panjang (*long format*) sebelum masuk ke tabel *staging* BigQuery (kode lengkap ada di [scripts/extract_load_helper.py](scripts/extract_load_helper.py)):
 
 ```python
 import pandas as pd
@@ -70,15 +72,15 @@ df_long["kode_plo"] = extracted[1]
 df_ready = df_long.dropna(subset=["nilai_capaian_plo"])
 ```
 
-Pemisahan antara sel kosong dan angka `0` pada kode di atas merupakan aturan kualitas data yang krusial. Sel kosong menandakan mahasiswa belum mengambil mata kuliah pembentuk PLO terkait, sedangkan angka `0` adalah hasil penilaian yang sah. Mengubah sel kosong menjadi angka `0` akan membuat rata-rata capaian PLO satu angkatan turun secara keliru.
+Kode di atas membedakan sel kosong dan angka `0`. Sel kosong menandakan mahasiswa belum mengambil mata kuliah pembentuk PLO terkait, sedangkan angka `0` tercatat sebagai nilai asli mahasiswa. Mengubah sel kosong menjadi angka `0` akan membuat rata-rata capaian PLO satu angkatan ikut turun karena mahasiswa yang belum dinilai ikut dihitung bernilai nol.
 
 ---
 
 ## 2. Physical Design dan Implementasi Model Dimensional
 
-Perancangan logis menggunakan *Star Schema* atau *Fact Constellation* belum cukup menjamin performa dan efisiensi biaya di lingkungan produksi. Tahap *Physical Design* menerjemahkan model konseptual menjadi struktur tabel fisik yang mempertimbangkan tipe data, kunci penghubung, strategi partisi, serta penanganan nilai hilang.
+Pemodelan dimensional seperti *Star Schema* atau *Fact Constellation* menghasilkan rancangan logis yang memetakan hubungan antara tabel fakta dan tabel dimensi. Rancangan logis tersebut belum mencakup pengaturan teknis penyimpanan di BigQuery, seperti tipe data kolom dan pembagian partisi. Tahap *Physical Design* melengkapi rancangan itu ke dalam bentuk tabel fisik dengan menentukan tipe data, kunci penghubung, partisi, serta penanganan nilai `NULL`.
 
-Proyek Data Warehouse OBE memodelkan empat proses bisnis utama ke dalam lima tabel fakta dengan tiga pola pencatatan berbeda. Tabel `fact_registrasi_mk` menggunakan pola *Transaction Fact* untuk merekam setiap pengambilan mata kuliah per semester. Tabel `fact_capaian_plo` dan `fact_status_mahasiswa` menggunakan pola *Periodic Snapshot* untuk memotret kondisi berkala setiap akhir semester. Tabel `fact_kelulusan` dan `fact_tugas_akhir` memakai pola *Accumulating Snapshot* karena kedua proses tersebut memiliki rentang waktu panjang dengan tanggal awal dan tanggal selesai yang diperbarui seiring kemajuan studi.
+Pada implementasi Data Warehouse OBE, rancangan dimensional tersebut memetakan empat proses bisnis utama ke lima tabel fakta dengan tiga pola pencatatan. Tabel `fact_registrasi_mk` memakai pola *Transaction Fact* untuk mencatat setiap pengambilan mata kuliah per semester. Tabel `fact_capaian_plo` dan `fact_status_mahasiswa` memakai pola *Periodic Snapshot* untuk mencatat kondisi mahasiswa setiap akhir semester. Proses yang berjalan panjang, seperti kelulusan dan tugas akhir, dicatat pada `fact_kelulusan` dan `fact_tugas_akhir` dengan pola *Accumulating Snapshot* karena tanggal selesainya terus diperbarui mengikuti perkembangan studi.
 
 ```mermaid
 erDiagram
@@ -102,21 +104,21 @@ erDiagram
     dim_tanggal ||--o{ fact_tugas_akhir : "registrasi & selesai"
 ```
 
-Penerapan *Physical Design* pada BigQuery memiliki empat keputusan teknis utama yang menjaga keakuratan data sekaligus menekan biaya komputasi:
+Pada tahap *Physical Design* di BigQuery, ada empat keputusan teknis yang diterapkan:
 
 ### Penggunaan Surrogate Key dan Penyeragaman Kode Kurikulum
-Kunci bisnis (*business key*) dari sistem sumber sering berubah dan tidak seragam. Pergantian kurikulum tahun 2020 ke 2024 menyebabkan 18 mata kuliah memiliki dua kode berbeda untuk mata kuliah yang sama, misalnya Algoritma Pemrograman yang tercatat sebagai `CII1F4` dan `CDK1GAB4`. Kode `PLO-1` juga muncul pada kedua versi kurikulum dengan deskripsi kompetensi yang berbeda. Setiap tabel dimensi wajib menggunakan *surrogate key* bertipe `INT64` (seperti `mahasiswa_key`, `plo_key`, dan `mata_kuliah_key`) yang dibangkitkan saat transformasi dbt, sementara atribut `kode_mk_baru` ditambahkan pada `dim_mata_kuliah` agar mata kuliah yang diulang tidak terhitung ganda.
+Kunci bisnis (*business key*) dari sistem sumber bisa berubah sewaktu-waktu. Perubahan kurikulum tahun 2020 ke 2024 membuat 18 mata kuliah memiliki dua kode berbeda untuk mata kuliah yang sama, misalnya Algoritma Pemrograman yang tercatat sebagai `CII1F4` dan `CDK1GAB4`. Kode `PLO-1` juga muncul di kedua kurikulum dengan deskripsi kompetensi yang berbeda. Setiap tabel dimensi memakai *surrogate key* bertipe `INT64` (`mahasiswa_key`, `plo_key`, `mata_kuliah_key`) yang dibuat saat transformasi dbt untuk mengatasi perubahan tersebut. Kolom `kode_mk_baru` juga ditambahkan di `dim_mata_kuliah` supaya mata kuliah yang diulang tidak terhitung dua kali.
 
-### Trik Baris Khusus Bernilai 0 untuk Menghindari Jebakan NULL
-Perhitungan KPI *Tingkat Kelulusan Tepat Waktu* mewajibkan seluruh mahasiswa dalam satu angkatan menjadi penyebut, termasuk mahasiswa yang masih aktif berkuliah dan belum memiliki tanggal kelulusan. Pengisian `NULL` pada kolom `tanggal_keluar_key` di tabel `fact_kelulusan` akan menyebabkan baris mahasiswa aktif hilang saat digabungkan (*inner join*) dengan `dim_tanggal`, sehingga persentase kelulusan tepat waktu terlihat seolah mencapai 100 persen. Solusi fisik yang diterapkan adalah menyediakan satu baris khusus bernilai `0` pada `dim_tanggal` dan `dim_semester` untuk merepresentasikan kondisi "belum terjadi atau tidak berlaku".
+### Baris Khusus Bernilai 0 untuk Mengatasi Nilai NULL
+KPI *Tingkat Kelulusan Tepat Waktu* memakai jumlah seluruh mahasiswa dalam satu angkatan sebagai penyebut, termasuk mahasiswa aktif yang belum memiliki tanggal keluar. Pengisian `NULL` pada `tanggal_keluar_key` di `fact_kelulusan` membuat baris mahasiswa aktif terbuang saat di-*inner join* dengan `dim_tanggal` sehingga persentase kelulusan tepat waktu terbaca 100 persen. Solusinya, `dim_tanggal` dan `dim_semester` diberi satu baris khusus bernilai `0` untuk menandai status "belum terjadi atau tidak berlaku".
 
-### Penanganan Semester Antara dan Kasus Orphan Records
-Batas masa tempuh studi normal adalah delapan semester berdasarkan selisih `nomor_urut` pada `dim_semester`. Kehadiran Semester Antara (semester pendek) tidak boleh menambah hitungan masa studi mahasiswa. Desain fisik `dim_semester` menetapkan bahwa baris Semester Antara memakai `nomor_urut` yang sama dengan semester genap sebelumnya. Pada kasus pencocokan data PLO tahun 2023, ditemukan 14 NIM yang tidak terdaftar pada master data mahasiswa (*orphan records*). Baris bermasalah tersebut ditahan agar tidak masuk ke `fact_capaian_plo` dan dicatat ke dalam log audit dbt untuk dikonfirmasi kepada pengelola program studi.
+### Penanganan Semester Antara dan Data Tanpa Induk (Orphan Records)
+Batas masa studi normal adalah delapan semester, dihitung dari selisih `nomor_urut` pada `dim_semester`. Semester Antara (semester pendek) tidak boleh menambah hitungan masa studi, sehingga barisnya memakai `nomor_urut` yang sama dengan semester genap sebelumnya. Pada data PLO tahun 2023 juga ditemukan 14 NIM yang tidak terdaftar di master data mahasiswa (*orphan records*). Baris tersebut disaring agar tidak masuk ke `fact_capaian_plo`, lalu dicatat ke log audit dbt untuk dicek bersama pengelola program studi.
 
-### Optimasi Penyimpanan Kolumnar dengan Partitioning dan Clustering
-BigQuery menyimpan data dalam format kolumnar dan menghitung biaya berdasarkan jumlah *byte* yang dipindai oleh kueri (*bytes scanned*). Penggunaan indeks B-Tree konvensional tidak berlaku pada arsitektur ini. Optimasi fisik dilakukan dengan menerapkan *Integer Range Partitioning* berdasarkan `semester_key` dan *Clustering* berdasarkan `mahasiswa_key` atau `plo_key`.
+### Optimasi Penyimpanan Per Kolom dengan Partitioning dan Clustering
+BigQuery menyimpan data per kolom dan menghitung biaya berdasarkan jumlah *byte* yang dipindai (*bytes scanned*). Indeks B-Tree tidak berlaku di arsitektur ini. Optimasi dilakukan dengan *Integer Range Partitioning* pada `semester_key` dan *Clustering* pada `mahasiswa_key` atau `plo_key`.
 
-Implementasi model fisik tabel `fact_kelulusan` pada dbt untuk target BigQuery tersedia pada [dbt_project/models/warehouse/fact_kelulusan.sql](dbt_project/models/warehouse/fact_kelulusan.sql):
+Implementasi tabel fisik `fact_kelulusan` di dbt ada di [dbt_project/models/warehouse/fact_kelulusan.sql](dbt_project/models/warehouse/fact_kelulusan.sql):
 
 ```sql
 {{
@@ -162,26 +164,26 @@ LEFT JOIN {{ ref('dim_semester') }} sk
     ON stg.kode_semester_keluar = sk.kode_semester
 ```
 
-Penggunaan `NULL` pada kolom pengukuran `masa_studi_semester` dan `ipk_akhir` untuk mahasiswa yang belum lulus disengaja agar fungsi agregasi `AVG()` di SQL otomatis mengabaikan mahasiswa aktif tanpa menghilangkan baris mereka dari tabel fakta.
+Kolom `masa_studi_semester` dan `ipk_akhir` sengaja dibiarkan `NULL` bagi mahasiswa yang belum lulus. Pengaturan tersebut membuat fungsi `AVG()` di SQL otomatis melewati mahasiswa aktif tanpa menghapus baris mereka dari tabel fakta.
 
 ---
 
 ## 3. Data Mart Development
 
-Menyajikan seluruh tabel fakta dan dimensi mentah secara langsung kepada pengguna akhir atau analis Business Intelligence (BI) sering memicu kesalahan tafsir metrik. Setiap divisi membutuhkan sudut pandang data yang terfokus, ringkas, dan menggunakan istilah bisnis yang seragam. Data Mart berfungsi sebagai lapisan penyajian yang memisahkan kompleksitas skema gudang data inti menjadi domain analisis yang spesifik.
+Setiap bagian di kampus membutuhkan informasi data yang berbeda. Tim kurikulum memantau capaian pembelajaran, sedangkan pengelola program studi memantau status studi dan kelulusan mahasiswa. Data Mart mengelompokkan tabel-tabel dari skema inti ke dalam tabel ringkas agar setiap bagian memakai definisi metrik yang sama.
 
-Arsitektur Data Warehouse OBE menerapkan pendekatan **Dependent Data Mart** berbasis **Single Dimensional Data Store (DDS)**. Seluruh sumber data dibersihkan dan diintegrasikan terlebih dahulu di lapisan inti (`core`), lalu dipecah menjadi dua Data Mart yang terhubung melalui *conformed dimensions* (`dim_mahasiswa` dan `dim_semester`). Pendekatan ini mencegah munculnya *data silo* atau ketidakkonsistenan angka antar bagian seperti yang sering terjadi pada *Independent Data Mart*.
+Arsitektur ini memakai pendekatan **Dependent Data Mart** berbasis **Single Dimensional Data Store (DDS)**. Skema inti (`core`) membersihkan dan menggabungkan seluruh data terlebih dahulu, lalu membaginya ke dua Data Mart yang terhubung lewat *conformed dimensions* (`dim_mahasiswa` dan `dim_semester`). Pola ini menghindari perbedaan angka antarbagian seperti yang sering terjadi pada *Independent Data Mart*.
 
 | Nama Data Mart | Tabel Fakta Pembentuk | Dimensi Pendukung | Fokus Analisis Bisnis |
 |---|---|---|---|
 | Data Mart Capaian Pembelajaran (OBE) | `fact_capaian_plo`, `fact_registrasi_mk` | `dim_mahasiswa`, `dim_semester`, `dim_plo`, `dim_mata_kuliah` | Rata-rata skor PLO, proporsi kelulusan PLO, dan riwayat beban SKS mata kuliah |
 | Data Mart Kelulusan dan Status Studi | `fact_status_mahasiswa`, `fact_kelulusan`, `fact_tugas_akhir` | `dim_mahasiswa`, `dim_semester`, `dim_tanggal`, `dim_status_akademik` | Kelulusan tepat waktu (maksimal 8 semester), distribusi status akademik, dan durasi Tugas Akhir |
 
-Pemanfaatan *role-playing dimension* pada `dim_tanggal` dan `dim_semester` membuat struktur Data Mart tetap ramping. Satu tabel `dim_tanggal` melayani dua peran sekaligus pada `fact_kelulusan` (`tanggal_masuk_key` dan `tanggal_keluar_key`) serta dua peran pada `fact_tugas_akhir` (`tanggal_registrasi_key` dan `tanggal_selesai_key`) tanpa perlu menggandakan tabel dimensi di BigQuery.
+Penggunaan *role-playing dimension* pada `dim_tanggal` dan `dim_semester` membuat jumlah tabel tetap ringkas. Satu tabel `dim_tanggal` bisa dipakai untuk dua kolom tanggal sekaligus di `fact_kelulusan` (`tanggal_masuk_key` dan `tanggal_keluar_key`) maupun di `fact_tugas_akhir` (`tanggal_registrasi_key` dan `tanggal_selesai_key`) tanpa membuat tabel duplikat.
 
-Lapisan Data Mart pada dbt umumnya dimaterialisasi sebagai **View** atau **Materialized View** di BigQuery. Penggunaan *View* memastikan dashboard BI selalu membaca data terbaru dari tabel fakta tanpa menambah biaya penyimpanan, sedangkan *Materialized View* dipilih apabila kueri agregasi dashboard dijalankan berulang kali dengan pola yang sama.
+Di dbt, Data Mart biasanya dibuat sebagai **View** atau **Materialized View** di BigQuery. *View* memastikan dashboard BI selalu membaca data terbaru tanpa menambah biaya penyimpanan. *Materialized View* dipilih jika kueri agregasi dashboard dijalankan berulang kali dengan pola yang sama.
 
-Implementasi SQL pada lapisan Data Mart untuk menyajikan KPI Tingkat Kelulusan Tepat Waktu dan KPI Capaian PLO tersedia pada [dbt_project/models/marts/kelulusan/mart_kelulusan_angkatan.sql](dbt_project/models/marts/kelulusan/mart_kelulusan_angkatan.sql) dan [dbt_project/models/marts/obe/mart_capaian_plo.sql](dbt_project/models/marts/obe/mart_capaian_plo.sql):
+Berikut contoh kueri SQL Data Mart untuk menghitung KPI Tingkat Kelulusan Tepat Waktu dan KPI Capaian PLO (kode lengkap ada di [dbt_project/models/marts/kelulusan/mart_kelulusan_angkatan.sql](dbt_project/models/marts/kelulusan/mart_kelulusan_angkatan.sql) dan [dbt_project/models/marts/obe/mart_capaian_plo.sql](dbt_project/models/marts/obe/mart_capaian_plo.sql)):
 
 ```sql
 {{
@@ -214,7 +216,7 @@ GROUP BY
     m.angkatan
 ```
 
-Penggunaan `SAFE_DIVIDE` melindungi kueri dari galat pembagian nol apabila terdapat angkatan baru yang belum memiliki data lengkap. Desain Data Mart ini juga telah disiapkan untuk kondisi *cohort gap* pada dataset saat ini, di mana data kelulusan baru tersedia untuk angkatan 2021 hingga 2022 sementara data PLO berasal dari angkatan 2023 hingga 2025. Ketika data kelulusan angkatan 2023 tersedia pada periode mendatang, analisis korelasi antara capaian PLO dan kecepatan lulus dapat langsung berjalan melalui `mahasiswa_key` tanpa mengubah struktur tabel yang sudah dibangun.
+Fungsi `SAFE_DIVIDE` mencegah error pembagian nol saat ada angkatan baru yang datanya belum lengkap. Data Mart ini juga sudah mengantisipasi jeda angkatan (*cohort gap*) pada dataset saat ini karena data kelulusan baru mencakup angkatan 2021–2022, sedangkan data PLO berasal dari angkatan 2023–2025. Saat data kelulusan angkatan 2023 sudah tersedia nanti, analisis hubungan nilai PLO dan lama studi bisa langsung dijalankan lewat `mahasiswa_key` tanpa mengubah struktur tabel.
 
 ---
 
@@ -240,7 +242,7 @@ Penggunaan `SAFE_DIVIDE` melindungi kueri dari galat pembagian nol apabila terda
 
 ## Penutup
 
-Pembangunan Data Warehouse modern menuntut keseimbangan antara pemahaman aturan bisnis dan ketelitian rekayasa data. Kombinasi **Python** untuk menjinakkan struktur file sumber yang tidak seragam, **Google BigQuery** sebagai penyimpanan kolumnar yang elastis, serta **dbt** untuk mengelola transformasi dan pengujian kualitas data secara modular mampu mengubah data akademik mentah menjadi Data Mart yang andal. Pengalaman menangani anomali nyata seperti kolom tertukar, penyebut KPI yang hilang akibat `NULL`, hingga perubahan kode kurikulum menjadi bukti bahwa kualitas arsitektur analitis ditentukan oleh ketepatan keputusan desain pada setiap lapisannya.
+Pembangunan Data Warehouse OBE membagi pekerjaan ke tiga komponen utama. Python membaca dan merapikan 12 file Excel sumber, Google BigQuery menyimpan seluruh tabel dalam format per kolom, dan dbt menjalankan transformasi SQL sekaligus pengujian datanya. Rancangan skema tabel dan kueri juga menangani masalah data secara langsung, seperti kolom tertukar, nilai `NULL` pada penyebut KPI, serta perubahan kode kurikulum.
 
 ---
 
@@ -249,6 +251,5 @@ Pembangunan Data Warehouse modern menuntut keseimbangan antara pemahaman aturan 
 1. Kimball, R., & Ross, M. (2013). *The Data Warehouse Toolkit: The Definitive Guide to Dimensional Modeling* (3rd ed.). John Wiley & Sons.
 2. Reis, J., & Housley, M. (2022). *Fundamentals of Data Engineering: Plan and Build Robust Data Systems*. O'Reilly Media.
 3. Kleppmann, M. (2017). *Designing Data-Intensive Applications: The Big Ideas Behind Reliable, Scalable, and Maintainable Systems*. O'Reilly Media.
-4. Google Cloud. (2026). *BigQuery Documentation: Introduction to Partitioned and Clustered Tables*. Diakses dari https://cloud.google.com/bigquery/docs/
-5. dbt Labs. (2026). *dbt Best Practices: How We Structure Our dbt Projects (Staging, Intermediate, and Marts)*. Diakses dari https://docs.getdbt.com/best-practices/
-6. Universitas Telkom. (2026). *Peraturan Universitas Telkom Nomor PU.011/AKD01/AKD-BPA/2026 tentang Pedoman Akademik Universitas Telkom*.
+4. Google Cloud. (n.d.). BigQuery Documentation: Introduction to Partitioned Tables & Introduction to Clustered Tables. Diakses dari https://cloud.google.com/bigquery/docs/
+5. dbt Labs. (n.d.). How We Structure Our dbt Projects. dbt Developer Hub Best Practices. Diakses dari https://docs.getdbt.com/best-practices/
